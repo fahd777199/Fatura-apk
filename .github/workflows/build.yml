@@ -14,18 +14,38 @@ jobs:
         with:
           distribution: 'temurin'
           java-version: '17'
+      - name: Check files
+        run: ls -la
       - name: Prepare web folder
         run: |
           mkdir -p www
           cp index.html www/index.html
-      - name: Install Capacitor & Build
+      - name: Setup Capacitor
         run: |
-          npm init -y
-          npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap init "Fatoura" "com.fatoura.app" --web-dir=www
+          cat > package.json << 'EOF'
+          {
+            "name": "fatoura-app",
+            "version": "1.0.0",
+            "private": true
+          }
+          EOF
+          cat > capacitor.config.json << 'EOF'
+          {
+            "appId": "com.fatoura.app",
+            "appName": "Fatoura",
+            "webDir": "www"
+          }
+          EOF
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap add android
-          cd android && ./gradlew assembleDebug
+          npx cap sync android
+      - name: Build APK
+        run: |
+          cd android
+          chmod +x ./gradlew
+          ./gradlew assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: fatoura-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
